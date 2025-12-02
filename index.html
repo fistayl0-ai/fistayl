@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fistayl Network</title>
+  <style>
+    body { font-family: Inter, system-ui, Arial; background:#f6fbff; color:#073b67; margin:0; padding:24px; }
+    .card { max-width:980px; margin:24px auto; background:#fff; border-radius:12px; box-shadow:0 6px 24px rgba(7,59,103,0.08); padding:20px; }
+    .header { display:flex; gap:16px; align-items:center; }
+    .logo { width:84px; height:84px; border-radius:12px; background:#e9f4ff; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .logo img { width:100%; height:100%; object-fit:cover; }
+    h1 { margin:0; font-size:22px; }
+    p.lead { margin:6px 0 0 0; color:#556b83; }
+    .token { display:flex; gap:18px; margin-top:18px; align-items:center; }
+    .token .meta { line-height:1.3; }
+    .grid { display:flex; gap:12px; margin-top:14px; flex-wrap:wrap; }
+    .chip { background:#eef8ff; padding:8px 12px; border-radius:10px; color:#0b4a85; font-weight:600; }
+    .small { color:#7a8a99; font-size:13px; }
+    pre { background:#f3f6f9; padding:10px; border-radius:8px; overflow:auto; }
+    .hint { margin-top:12px; color:#285f9e; font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="logo" id="networkLogo">
+        <!-- logo img inserted by JS -->
+      </div>
+      <div>
+        <h1 id="networkName">Loading network…</h1>
+        <p class="lead" id="networkDesc">Please wait — fetching network data.</p>
+      </div>
+    </div>
+
+    <div class="token" id="tokenBlock" style="display:none;">
+      <div style="width:92px; height:92px; border-radius:12px; overflow:hidden; background:#fff; display:flex; align-items:center; justify-content:center;">
+        <img id="tokenLogo" src="" alt="token logo" style="width:92px; height:92px; object-fit:cover;">
+      </div>
+      <div class="meta">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <div style="font-size:18px; font-weight:700;" id="tokenName"></div>
+          <div class="chip" id="tokenSymbol"></div>
+        </div>
+        <div class="small" id="tokenSupply"></div>
+        <div class="grid" id="tokenExtras"></div>
+      </div>
+    </div>
+
+    <div id="raw" style="margin-top:18px;">
+      <div class="hint">Raw data (network-config & token metadata):</div>
+      <pre id="rawText" style="height:160px">Loading…</pre>
+    </div>
+
+    <div style="margin-top:14px; font-size:13px; color:#335b86;">
+      <div>Contact: <a href="mailto:support@fistayl.com">support@fistayl.com</a> • Website: <a id="siteLink" href="#" target="_blank">fistayl-community</a></div>
+    </div>
+  </div>
+
+<script>
+(async function(){
+  // ضع هنا رابط network-config.json الذي رفعتَه على Pinata
+  const NETWORK_CONFIG_URL = "https://olive-cheap-bonobo-937.mypinata.cloud/ipfs/bafkreieiwaoawi6shv3nmlnk3y7kdqj73jp5wc4rtcgexu7q47aigadmuq";
+
+  const q = id => document.getElementById(id);
+
+  try {
+    const r = await fetch(NETWORK_CONFIG_URL, {cache:"no-cache"});
+    if(!r.ok) throw new Error('Failed to fetch network-config');
+    const config = await r.json();
+
+    // عرض بيانات الشبكة
+    q('networkName').textContent = config.network_display_name || config.network_name || "Unnamed network";
+    q('networkDesc').textContent = config.network_description || "";
+    q('siteLink').href = config.website || "#";
+    q('siteLink').textContent = config.website ? new URL(config.website).hostname : "website";
+
+    // لو فيه logo عام للشبكة نقدر نحطه (حاليا نستخدم token image)
+    const token = (config.token_list && config.token_list[0]) || null;
+
+    // إذا موجود token اظهر الكتلة
+    if(token) {
+      q('tokenBlock').style.display = 'flex';
+      q('tokenName').textContent = token.name || token.symbol || "Token";
+      q('tokenSymbol').textContent = token.symbol || "";
+      q('tokenSupply').textContent = "Total supply: " + (token.total_supply || "n/a") + " • decimals: " + (token.decimals ?? "n/a");
+      // load token image from metadata (if metadata_url present fetch metadata)
+      if(token.metadata_url) {
+        try {
+          const metaResp = await fetch(token.metadata_url, {cache:"no-cache"});
+          if(metaResp.ok) {
+            const meta = await metaResp.json();
+            // set token logo and raw data
+            if(meta.image) q('tokenLogo').src = meta.image;
+            else q('tokenLogo').src = "";
+            // append extras
+            const extras = q('tokenExtras');
+            extras.innerHTML = "";
+            extras.insertAdjacentHTML('beforeend', `<div class="chip">Contract: ${token.contract_address}</div>`);
+            if(meta.external_url) extras.insertAdjacentHTML('beforeend', `<div class="small">External: <a href="${meta.external_url}" target="_blank">${meta.external_url}</a></div>`);
+            q('rawText').textContent = JSON.stringify({ config, metadata: meta }, null, 2);
+          } else {
+            q('rawText').textContent = JSON.stringify({ config }, null, 2) + "\n\nFailed to load metadata.";
+          }
+        } catch(e) {
+          q('rawText').textContent = JSON.stringify({ config }, null, 2) + "\n\nError fetching metadata: " + e.message;
+        }
+      } else {
+        q('rawText').textContent = JSON.stringify({ config }, null, 2);
+      }
+    } else {
+      q('rawText').textContent = JSON.stringify({ config }, null, 2);
+    }
+
+    // put token logo also in top-left network logo if available
+    if(q('tokenLogo').src) {
+      q('networkLogo').innerHTML = `<img src="${q('tokenLogo').src}" alt="logo">`;
+    } else {
+      q('networkLogo').textContent = (config.network_display_name || config.network_name || "Fistayl").slice(0,2).toUpperCase();
+    }
+
+  } catch(err) {
+    q('networkName').textContent = "Error loading network";
+    q('networkDesc').textContent = err.message;
+    q('rawText').textContent = String(err);
+  }
+})();
+</script>
+</body>
+</html>

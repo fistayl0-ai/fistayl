@@ -1,0 +1,27 @@
+{
+  "network_name": "fistayl",
+  "network_display_name": "Fistayl Network",
+  "network_symbol": "FST",
+  "network_color": "blue",
+  "network_description": "Fistayl Network — community layer inspired by TON. A place to list and trade FST token, see token metadata and official links.",
+  "contact_email": "support@fistayl.com",
+  "website": "https://fistayl-community-token.lovable.app",
+  "explorer_example": "",
+  "rpc_example": "",
+  "token_list": [
+    {
+      "name": "Fistayl",
+      "symbol": "FST",
+      "contract_address": "EQDg4X5FDsFHz7nmAHqiNNUP04UrN8BPCvMcnIB72zyO4--T",
+      "metadata_url": "https://olive-cheap-bonobo-937.mypinata.cloud/ipfs/bafkreigjyzewi35iiguaolshyc3cucm53eisz4if6smtbc5ir7qnnvlhci",
+      "total_supply": "100000000",
+      "decimals": 3
+    }
+  ],
+  "socials": {
+    "telegram": "https://t.me/flstayl",
+    "x": "https://x.com/fistayl",
+    "email": "support@fistayl.com"
+  },
+  "notes": "This is the official network config for Fistayl. This file is a simple registry for wallets, explorers and front-ends to read. It is not a blockchain genesis file."
+}
